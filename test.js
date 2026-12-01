@@ -1,0 +1,10 @@
+const assert=require('node:assert/strict');const test=require('node:test');const A=require('./core');const a={id:'a',title:'Film',note:'Research',x:1,y:2};const b={id:'b',title:'Water',note:'Ideas',x:4,y:5};const g=()=>A.add(A.add(A.empty(),a),b);
+test('add and edit without mutation',()=>{const old=g();const next=A.edit(old,'a',{title:'Cinema'});assert.equal(old.nodes[0].title,'Film');assert.equal(next.nodes[0].title,'Cinema');});
+test('link and unlink',()=>{const x=A.connect(g(),'a','b');assert.equal(x.edges.length,1);assert.equal(A.disconnect(x,'b','a').edges.length,0);});
+test('reject reverse duplicate',()=>assert.throws(()=>A.connect(A.connect(g(),'a','b'),'b','a')));
+test('reject self links and missing endpoints',()=>{assert.throws(()=>A.connect(g(),'a','a'));assert.throws(()=>A.connect(g(),'a','z'));});
+test('deleting node removes connections',()=>{const x=A.remove(A.connect(g(),'a','b'),'a');assert.equal(x.nodes.length,1);assert.equal(x.edges.length,0);});
+test('case insensitive note search',()=>assert.deepEqual(A.search(g(),'RESEARCH').map(n=>n.id),['a']));
+test('round trip import',()=>assert.deepEqual(A.validate(JSON.parse(JSON.stringify(g()))),g()));
+test('reject bad positions, duplicate ids and oversized notes',()=>{assert.throws(()=>A.edit(g(),'a',{x:-1}));assert.throws(()=>A.add(g(),a));assert.throws(()=>A.edit(g(),'a',{note:'x'.repeat(5001)}));});
+test('reject invalid schema',()=>assert.throws(()=>A.validate({version:2,nodes:[],edges:[]})));
